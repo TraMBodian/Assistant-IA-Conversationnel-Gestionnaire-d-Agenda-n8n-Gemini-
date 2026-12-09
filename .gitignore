@@ -1,0 +1,13 @@
+@"
+.env
+.env.local
+.env.*.local
+sql/backup.sql
+*.dump
+*.sqlite
+n8n_data/
+postgres_data/
+.DS_Store
+Thumbs.db
+.vscode/
+"@ | Set-Content -Path .gitignore -Encoding UTF8

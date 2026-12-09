@@ -1,0 +1,72 @@
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    container_name: n8n-lab
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Africa/Dakar
+      - TZ=Africa/Dakar
+      - N8N_WEBHOOK_URL=https://patience-luncheon-strategic.ngrok-free.dev/
+      - N8N_PROXY_HOPS=1
+      - N8N_EDITOR_BASE_URL=http://localhost:5678
+    volumes:
+      - n8n_lab_data:/home/node/.n8n
+    depends_on:
+      n8n-postgres:
+        condition: service_healthy
+
+  n8n-postgres:
+    image: postgres:15
+    container_name: n8n-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=n8n_user
+      - POSTGRES_PASSWORD=${N8N_PG_PASSWORD:?Set N8N_PG_PASSWORD in your .env file}
+      - POSTGRES_DB=n8n_data
+    ports:
+      - "5433:5432"
+    volumes:
+      - n8n_pg_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U n8n_user -d n8n_data"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  n8n-pgadmin:
+    image: dpage/pgadmin4
+    container_name: n8n-pgadmin
+    restart: unless-stopped
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=${PGADMIN_EMAIL:?Set PGADMIN_EMAIL in your .env file}
+      - PGADMIN_DEFAULT_PASSWORD=${PGADMIN_PASSWORD:?Set PGADMIN_PASSWORD in your .env file}
+    ports:
+      - "5051:80"
+    volumes:
+      - n8n_pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      n8n-postgres:
+        condition: service_healthy
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    container_name: ngrok-lab
+    restart: unless-stopped
+    command:
+      - "http"
+      - "n8n:5678"
+      - "--url=https://patience-luncheon-strategic.ngrok-free.dev"
+    environment:
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN:?Set NGROK_AUTHTOKEN in your .env file}
+    ports:
+      - "4040:4040"
+    depends_on:
+      - n8n
+
+volumes:
+  n8n_lab_data:
+  n8n_pg_data:
+  n8n_pgadmin_data:
